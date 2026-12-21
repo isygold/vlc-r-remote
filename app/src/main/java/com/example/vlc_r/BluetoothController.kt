@@ -31,7 +31,9 @@ class BluetoothController(
     // -----------------------------------------------------------------------
     // Bluetooth assets
     // -----------------------------------------------------------------------
-    private val adapter: BluetoothAdapter = BluetoothAdapter.getDefaultAdapter()
+    private val adapter: BluetoothAdapter =
+        BluetoothAdapter.getDefaultAdapter()
+            ?: throw IllegalStateException("Bluetooth is not supported on this device")
     private var socket: BluetoothSocket? = null
 
     // -----------------------------------------------------------------------
@@ -79,22 +81,7 @@ class BluetoothController(
      *  it will attempt to connect anyway (may work if the device is already paired
      *  on the system). */
     fun connect(address: String) {
-        val device: BluetoothDevice? = adapter.getRemoteDevice(address)
-        if (device != null) {
-            connect(device)
-        } else {
-            // Device not in the system's bonded list – we still try to connect;
-            // some legacy setups allow it.
-            try {
-                socket = adapter.remoteDevice(address).createRfcommSocketToServiceRecord(
-                    Constants.BLUETOOTH_SPP_UUID)
-                socket?.connect()
-                mainHandler.post { connectListener?.onConnected() }
-                runReader()
-            } catch (e: Exception) {
-                mainHandler.post { connectListener?.onError(e.message) }
-            }
-        }
+        connect(adapter.getRemoteDevice(address))
     }
 
     // -----------------------------------------------------------------------
@@ -102,26 +89,23 @@ class BluetoothController(
     // forwarded to the user‑supplied {@link onCommand} lambda.
     // -----------------------------------------------------------------------
     private fun runReader() {
-        val out = socket?.outputStream
-        val in = socket?.inputStream
-        var buffer = StringBuilder()
-        var b: Int
-        while (true) {
-            try {
-                b = in.read()
+        val input = socket?.inputStream ?: return
+        val buffer = StringBuilder()
+        try {
+            while (true) {
+                val b = input.read()
                 when {
                     b == -1 -> break
-                    b == '\n' -> {
+                    b == '\n'.code -> {
                         val cmd = buffer.toString().trim()
                         buffer.setLength(0)
-                        onCommand(cmd)   // UI will translate to VLC command
+                        if (cmd.isNotEmpty()) onCommand(cmd)
                     }
-                    else -> buffer.appendCodePoint(b)
+                    else -> buffer.append(b.toChar())
                 }
-            } catch (e: Exception) {
-                onCommand("BT_READ_ERROR: ${e.message}")
-                break
             }
+        } catch (e: Exception) {
+            onCommand("BT_READ_ERROR: ${e.message}")
         }
     }
 

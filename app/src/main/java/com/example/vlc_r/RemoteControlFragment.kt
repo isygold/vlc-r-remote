@@ -4,11 +4,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.ImageButton
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.fragment.app.Fragment
-import kotlinx.android.synthetic.remote_control.fragment_remote_control.*
-import kotlinx.android.synthetic.main.activity_main.*
 
 class RemoteControlFragment : Fragment() {
 
@@ -18,24 +19,28 @@ class RemoteControlFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        // Inflate the layout for this fragment
         return inflater.inflate(R.layout.fragment_remote_control, container, false)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // Initialise the remote manager (BT or HTTP – here we start with BT)
+        // Initialise the remote manager
         manager = VlcRemoteManager()
 
-        // ----- Quick‑control bottom bar -----
-        view.btn_play_pause.setOnClickListener { manager?.toggle() }   // you can add a toggle method later
-
-        view.btn_prev.setOnClickListener { manager?.previous() }
-        view.btn_next.setOnClickListener { manager?.next() }
+        // Bottom bar controls live in the host activity's layout.
+        activity?.findViewById<ImageButton>(R.id.btn_play_pause)?.setOnClickListener {
+            manager?.toggle()
+        }
+        activity?.findViewById<ImageButton>(R.id.btn_prev)?.setOnClickListener {
+            manager?.previous()
+        }
+        activity?.findViewById<ImageButton>(R.id.btn_next)?.setOnClickListener {
+            manager?.next()
+        }
 
         // ----- Volume SeekBar -----
-        view.seek_vol.setOnSeekBarChangeListener(
+        view.findViewById<SeekBar>(R.id.seek_vol)?.setOnSeekBarChangeListener(
             object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                     if (fromUser) manager?.volumeFromProgress(progress)
@@ -46,7 +51,7 @@ class RemoteControlFragment : Fragment() {
         )
 
         // ----- Seek time SeekBar -----
-        view.seek_time.setOnSeekBarChangeListener(
+        view.findViewById<SeekBar>(R.id.seek_time)?.setOnSeekBarChangeListener(
             object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                     if (fromUser) manager?.seekFromProgress(progress)
@@ -57,14 +62,28 @@ class RemoteControlFragment : Fragment() {
         )
 
         // ----- Subtitle & Audio toggle -----
-        view.toggle_subtitle.setOnClickListener { manager?.toggleSubtitle() }
-        view.toggle_audio.setOnClickListener { manager?.toggleAudioTrack() }
+        view.findViewById<CheckBox>(R.id.toggle_subtitle)?.setOnClickListener {
+            manager?.toggleSubtitle()
+        }
+        view.findViewById<CheckBox>(R.id.toggle_audio)?.setOnClickListener {
+            manager?.toggleAudioTrack()
+        }
 
         // ----- Track navigation -----
-        view.btn_prev_track.setOnClickListener { manager?.previous() }
-        view.btn_next_track.setOnClickListener { manager?.next() }
+        view.findViewById<ImageButton>(R.id.btn_prev_track)?.setOnClickListener {
+            manager?.previous()
+        }
+        view.findViewById<ImageButton>(R.id.btn_next_track)?.setOnClickListener {
+            manager?.next()
+        }
 
         // ----- Folder selection (placeholder) -----
-        view.btn_folder.setOnClickListener { Toast.makeText(requireContext(), "Folder select (not implemented yet)", Toast.LENGTH_SHORT).show() }
+        view.findViewById<Button>(R.id.btn_folder)?.setOnClickListener {
+            Toast.makeText(
+                requireContext(),
+                "Folder select (not implemented yet)",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 }

@@ -5,7 +5,8 @@ object Constants {
     val VLC_HTTP_BASE = "http://192.168.1.100:8080/requests"
 
     // Bluetooth RFCOMM UUID (standard SPP)
-    val BLUETOOTH_SPP_UUID = "00001101-0000-1000-8000-00805F9B34FB"
+    val BLUETOOTH_SPP_UUID: java.util.UUID =
+        java.util.UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
     // Command strings sent over Bluetooth (match VLC Http API commands)
     val CMD_PLAY      = "pl_play"
