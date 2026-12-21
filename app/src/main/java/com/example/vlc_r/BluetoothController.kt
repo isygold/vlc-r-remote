@@ -74,6 +74,29 @@ class BluetoothController(
     /** Returns true if a socket is currently connected. */
     fun isConnected(): Boolean = socket?.isConnected == true
 
+    /** Connect using a Bluetooth address string (e.g. "00:1A:7D:DA:71:13").
+     *  The method will try to find a bonded device with that address; if not bonded,
+     *  it will attempt to connect anyway (may work if the device is already paired
+     *  on the system). */
+    fun connect(address: String) {
+        val device: BluetoothDevice? = adapter.getRemoteDevice(address)
+        if (device != null) {
+            connect(device)
+        } else {
+            // Device not in the system's bonded list – we still try to connect;
+            // some legacy setups allow it.
+            try {
+                socket = adapter.remoteDevice(address).createRfcommSocketToServiceRecord(
+                    Constants.BLUETOOTH_SPP_UUID)
+                socket?.connect()
+                mainHandler.post { connectListener?.onConnected() }
+                runReader()
+            } catch (e: Exception) {
+                mainHandler.post { connectListener?.onError(e.message) }
+            }
+        }
+    }
+
     // -----------------------------------------------------------------------
     // Incoming command reader (blocking).  Each line terminated by '\n' is
     // forwarded to the user‑supplied {@link onCommand} lambda.

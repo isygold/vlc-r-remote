@@ -17,6 +17,10 @@ class HttpVlcClient(private val baseUrl: String = Constants.VLC_HTTP_BASE) {
     fun seek(percent: Int) = send("seek?val=$percent")
     fun fullscreen() = send("fullscreen")
     fun toggleLoop() = send("pl_loop")
+    fun repeatToggle() = send("pl_repeat")
+    fun randomToggle() = send("pl_random")
+    fun setAspectRatio(ratio: String) = send("aspectratio?val=$ratio")
+    fun setSpeed(speed: Float) = send("rate?val=$speed")
     // extend with other VLC API commands as needed
 
     private fun send(command: String) {

@@ -16,4 +16,7 @@ object Constants {
     val CMD_VOL_DOWN  = "volume?val=-10"
     val CMD_SEEK      = "seek?val=+10"
     // add more as needed
+
+    /** Shared‑Preference key that stores the last connected Bluetooth device address. */
+    val LAST_CONNECTED_DEVICE_ADDRESS = "last_connected_device_address"
 }

@@ -2,49 +2,66 @@ package com.example.vlc_r
 
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
-import android.content.Intent
+import android.content.SharedPreferences
 import.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.FragmentTransaction
+import androidx.preference.PreferenceManager
 
 class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
 
     private var selectedDevice: BluetoothDevice? = null
     private var bluetoothController: BluetoothController? = null
+    private var lastConnectedAddress: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         // -----------------------------------------------------------------
-        // 1️⃣  Get a paired Bluetooth device (if any)
+        // 1️⃣  Retrieve the last connected Bluetooth address (if any)
+        // -----------------------------------------------------------------
+        val prefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
+        lastConnectedAddress = prefs.getString(
+            Constants.LAST_CONNECTED_DEVICE_ADDRESS, ""
+        )
+
+        // -----------------------------------------------------------------
+        // 2️⃣  Decide which device to connect to
         // -----------------------------------------------------------------
         val pairedDevices: Set<BluetoothDevice> = BluetoothAdapter
             .getDefaultAdapter()
             .bondedDevices
 
-        if (pairedDevices.isNotEmpty()) {
-            // Pick the first bonded device – you can add a UI to let the user choose.
-            selectedDevice = pairedDevices.iterator().next()
-
-            // -----------------------------------------------------------------
-            // 2️⃣  Create the Bluetooth controller and attempt connection.
-            // -----------------------------------------------------------------
+        if (lastConnectedAddress.isNotEmpty()) {
+            // Try to reuse the previously connected address.
             bluetoothController = BluetoothController(
                 this) { cmd ->
-                    // Current simple passthrough – the fragment will interpret the cmd.
-                    // For now we just log it.
+                    // we don't need to process commands here; the fragment will.
                     Log.d("MAIN", "BT cmd: $cmd")
                 },
-                connectListener = this   // we implement ConnectListener
-            }
+                connectListener = this
+            )
+            // connect using the saved address string
+            bluetoothController!!.connect(lastConnectedAddress)
+        } else if (pairedDevices.isNotEmpty()) {
+            // Fall back to the first bonded device.
+            selectedDevice = pairedDevices.iterator().next()
 
-            // Kick off the connection.
-            bluetoothController?.connect(selectedDevice!!)
+            bluetoothController = BluetoothController(
+                this) { cmd ->
+                    Log.d("MAIN", "BT cmd: $cmd")
+                },
+                connectListener = this
+            )
+            // connect using the BluetoothDevice object
+            bluetoothController!!.connect(selectedDevice!!)
         } else {
-            // No paired devices – show a toast and finish (or you could launch a pairing UI).
+            // No paired devices at all.
             Toast.makeText(this, "No paired Bluetooth devices found", Toast.LENGTH_LONG).show()
-            // Optionally finish the activity or navigate to a pairing screen.
+            // Optionally finish the activity.
+            finish()
+            return
         }
     }
 
@@ -52,7 +69,25 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
     // 3️⃣  ConnectListener callbacks – fired on the main UI thread.
     // -----------------------------------------------------------------
     override fun onConnected() {
-        // Connection succeeded – switch to the remote‑control UI.
+        // Connection succeeded – save the device address for next launch.
+        val prefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
+        val editor = prefs.edit()
+        // We can store the address of the connected device.
+        // The BluetoothController does not expose the address directly here,
+        // but we can retrieve it from the adapter's remote device if needed.
+        // For simplicity, we store the address we attempted to connect to.
+        // In a real app you would capture the address from the socket.
+        // Here we just store the lastConnectedAddress if it's not empty.
+        if (lastConnectedAddress.isNotEmpty()) {
+            editor.putString(Constants.LAST_CONNECTED_DEVICE_ADDRESS, lastConnectedAddress)
+        }
+        // If we fell back to a bonded device, we also store its address.
+        selectedDevice?.let { device ->
+            editor.putString(Constants.LAST_CONNECTED_DEVICE_ADDRESS, device.address)
+        }
+        editor.apply()
+
+        // Switch to the remote‑control UI.
         val fragmentManager = supportFragmentManager
         fragmentManager
             .beginTransaction()
