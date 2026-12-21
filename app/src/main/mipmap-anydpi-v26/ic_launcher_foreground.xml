@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:name="ic_launcher_foreground"
+    android:width="248dp"
+    android:height="248dp"
+    android:viewportWidth="248"
+    android:viewportHeight="248">
+
+    <!-- Shadow offset rectangle -->
+    <path
+        android:pathData="M4,4 h204 v204 H4 V4 Z"
+        android:fill="#000000"/>
+    <!-- Remote body -->
+    <path
+        android:pathData="M4,4 h204 v204 H4 V4 Z"
+        android:fill="#000000"/>
+    <!-- Play button circle -->
+    <circle
+        android:cx="124"
+        android:cy="124"
+        android:r="20"
+        android:fill="#000000"/>
+    <!-- Small shadow circle under button -->
+    <circle
+        android:cx="126"
+        android:cy="126"
+        android:r="4"
+        android:fill="#000000"/>
+</vector>
