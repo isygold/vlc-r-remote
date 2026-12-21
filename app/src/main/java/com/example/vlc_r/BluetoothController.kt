@@ -56,7 +56,7 @@ class BluetoothController(
                     runReader()
                 } catch (e: Exception) {
                     // Connection failed – notify the listener.
-                    mainHandler.post { connectListener?.onError(e.message) }
+                    mainHandler.post { connectListener?.onError(e.message ?: e.toString()) }
                 }
             },
             "BT-Connect"
