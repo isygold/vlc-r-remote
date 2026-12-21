@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VLC‑R</string>
+    <string name="now_playing">Now Playing</string>
+    <string name="previous">Previous</string>
+    <string name="play_pause">Play/Pause</string>
+    <string name="next">Next</string>
+    <string name="volume">Volume</string>
+    <string name="toggle_subtitle">Subtitle</string>
+    <string name="toggle_audio">Audio Track</string>
+    <string name="select_folder">Select Folder</string>
+    <string name="settings">Settings</string>
+    <string name="disconnect">Disconnect</string>

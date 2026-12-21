@@ -1,0 +1,19 @@
+package com.example.vlc_r
+
+object Constants {
+    // VLC HTTP API base (used when Wi‑Fi is available)
+    val VLC_HTTP_BASE = "http://192.168.1.100:8080/requests"
+
+    // Bluetooth RFCOMM UUID (standard SPP)
+    val BLUETOOTH_SPP_UUID = "00001101-0000-1000-8000-00805F9B34FB"
+
+    // Command strings sent over Bluetooth (match VLC Http API commands)
+    val CMD_PLAY      = "pl_play"
+    val CMD_PAUSE     = "pl_pause"
+    val CMD_NEXT      = "pl_next"
+    val CMD_PREV      = "pl_previous"
+    val CMD_VOL_UP    = "volume?val=+10"
+    val CMD_VOL_DOWN  = "volume?val=-10"
+    val CMD_SEEK      = "seek?val=+10"
+    // add more as needed
+}
