@@ -2,6 +2,11 @@ plugins {
     id 'com.android.application'
 }
 
+repositories {
+    mavenCentral()
+    google()
+}
+
 android {
     compileSdk 34
     defaultConfig {
