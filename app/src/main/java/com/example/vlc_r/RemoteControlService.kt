@@ -13,9 +13,13 @@ const val CHANNEL_ID = "vlc_r_remote_channel"
 
 class RemoteControlService : Service() {
 
-    private val manager = VlcRemoteManager()
-
     private val bluetooth = BluetoothController(this, { cmd ->
+        handleCommand(cmd)
+    })
+
+    private val manager = VlcRemoteManager(bt = bluetooth)
+
+    private fun handleCommand(cmd: String) {
         // Convert high-level command to actual action
         when (cmd) {
             "play" -> manager.play()
@@ -27,7 +31,7 @@ class RemoteControlService : Service() {
             "seek" -> manager.seekForward()
             else -> Log.d("BT", "unknown $cmd")
         }
-    })
+    }
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

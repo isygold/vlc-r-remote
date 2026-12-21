@@ -1,23 +1,34 @@
 package com.example.vlc_r
 
+import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.content.Context
+import android.content.DialogInterface
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.LayoutInflater
+import android.widget.EditText
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.FragmentTransaction
 
 class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
+
+    companion object {
+        private const val REQUEST_BLUETOOTH_PERMISSION = 1001
+    }
 
     private var selectedDevice: BluetoothDevice? = null
     private var bluetoothController: BluetoothController? = null
     private var lastConnectedAddress: String = ""
 
     private val prefs: SharedPreferences by lazy {
-        getSharedPreferences("vlc_r_prefs", Context.MODE_PRIVATE)
+        getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,14 +39,117 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
             Constants.LAST_CONNECTED_DEVICE_ADDRESS, ""
         ) ?: ""
 
+        showConnectionModeDialog()
+    }
+
+    private fun showConnectionModeDialog() {
+        val options = arrayOf(
+            getString(R.string.mode_wifi),
+            getString(R.string.mode_bluetooth)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.choose_connection)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> showWifiDialog()
+                    1 -> connectBluetooth()
+                }
+            }
+            .setNegativeButton(R.string.cancel) { dialog, _ -> dialog.dismiss() }
+            .show()
+    }
+
+    private fun showWifiDialog() {
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_wifi, null)
+        val hostInput = view.findViewById<EditText>(R.id.wifi_host)
+        val portInput = view.findViewById<EditText>(R.id.wifi_port)
+        val passwordInput = view.findViewById<EditText>(R.id.wifi_password)
+
+        hostInput.setText(
+            prefs.getString(Constants.KEY_WIFI_HOST, Constants.DEFAULT_WIFI_HOST)
+                ?: Constants.DEFAULT_WIFI_HOST
+        )
+        portInput.setText(
+            prefs.getInt(Constants.KEY_WIFI_PORT, Constants.DEFAULT_WIFI_PORT).toString()
+        )
+        passwordInput.setText(prefs.getString(Constants.KEY_WIFI_PASSWORD, "") ?: "")
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.wifi_dialog_title)
+            .setView(view)
+            .setPositiveButton(R.string.connect, null)
+            .setNegativeButton(R.string.cancel) { d, _ -> d.dismiss() }
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val host = hostInput.text.toString().trim()
+                if (host.isEmpty()) {
+                    Toast.makeText(this, R.string.wifi_host_required, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val port = portInput.text.toString().trim().toIntOrNull()
+                if (port == null || port !in 1..65535) {
+                    Toast.makeText(this, R.string.wifi_port_invalid, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val password = passwordInput.text.toString()
+
+                prefs.edit()
+                    .putString(Constants.KEY_CONNECTION_MODE, Constants.MODE_WIFI)
+                    .putString(Constants.KEY_WIFI_HOST, host)
+                    .putInt(Constants.KEY_WIFI_PORT, port)
+                    .putString(Constants.KEY_WIFI_PASSWORD, password)
+                    .apply()
+
+                dialog.dismiss()
+                openRemoteControl(VlcRemoteManager(http = HttpVlcClient(host, port, password)))
+            }
+        }
+        dialog.show()
+    }
+
+    private fun connectBluetooth() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(Manifest.permission.BLUETOOTH_CONNECT),
+                REQUEST_BLUETOOTH_PERMISSION
+            )
+            return
+        }
+        startBluetoothConnection()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_BLUETOOTH_PERMISSION) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startBluetoothConnection()
+            } else {
+                Toast.makeText(this, R.string.bluetooth_permission_required, Toast.LENGTH_LONG).show()
+                showConnectionModeDialog()
+            }
+        }
+    }
+
+    private fun startBluetoothConnection() {
         val adapter = BluetoothAdapter.getDefaultAdapter()
         if (adapter == null) {
-            Toast.makeText(this, "Bluetooth not supported on this device", Toast.LENGTH_LONG).show()
-            finish()
+            Toast.makeText(this, R.string.bluetooth_not_supported, Toast.LENGTH_LONG).show()
+            showConnectionModeDialog()
             return
         }
 
         val pairedDevices: Set<BluetoothDevice> = adapter.bondedDevices
+
+        prefs.edit().putString(Constants.KEY_CONNECTION_MODE, Constants.MODE_BLUETOOTH).apply()
 
         if (lastConnectedAddress.isNotEmpty()) {
             bluetoothController = BluetoothController(
@@ -53,8 +167,8 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
             )
             bluetoothController!!.connect(selectedDevice!!)
         } else {
-            Toast.makeText(this, "No paired Bluetooth devices found", Toast.LENGTH_LONG).show()
-            finish()
+            Toast.makeText(this, R.string.no_paired_bluetooth_devices, Toast.LENGTH_LONG).show()
+            showConnectionModeDialog()
         }
     }
 
@@ -68,9 +182,16 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
         }
         editor.apply()
 
+        openRemoteControl(VlcRemoteManager(bt = bluetoothController))
+    }
+
+    private fun openRemoteControl(manager: VlcRemoteManager) {
+        val fragment = RemoteControlFragment().apply {
+            setRemoteManager(manager)
+        }
         supportFragmentManager
             .beginTransaction()
-            .replace(R.id.fragment_container, RemoteControlFragment())
+            .replace(R.id.fragment_container, fragment)
             .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
             .commit()
     }

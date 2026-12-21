@@ -15,4 +15,18 @@
     <string name="select_folder">Select Folder</string>
     <string name="settings">Settings</string>
     <string name="disconnect">Disconnect</string>
+    <string name="choose_connection">Choose connection</string>
+    <string name="mode_wifi">Wi-Fi / Hotspot (VLC HTTP)</string>
+    <string name="mode_bluetooth">Bluetooth (RFCOMM bridge)</string>
+    <string name="wifi_dialog_title">Wi-Fi / Hotspot connection</string>
+    <string name="wifi_host_hint">VLC host IP (e.g. 192.168.1.100)</string>
+    <string name="wifi_port_hint">Port (default 8080)</string>
+    <string name="wifi_password_hint">VLC HTTP password (optional)</string>
+    <string name="wifi_host_required">Enter the VLC host IP address</string>
+    <string name="wifi_port_invalid">Enter a valid port between 1 and 65535</string>
+    <string name="connect">Connect</string>
+    <string name="cancel">Cancel</string>
+    <string name="bluetooth_not_supported">Bluetooth not supported on this device</string>
+    <string name="bluetooth_permission_required">Bluetooth permission is required for Bluetooth mode</string>
+    <string name="no_paired_bluetooth_devices">No paired Bluetooth devices found</string>
 </resources>

@@ -15,6 +15,11 @@ class RemoteControlFragment : Fragment() {
 
     private var manager: VlcRemoteManager? = null
 
+    /** Set by the host activity before the fragment is attached. */
+    fun setRemoteManager(remoteManager: VlcRemoteManager) {
+        manager = remoteManager
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -25,8 +30,10 @@ class RemoteControlFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // Initialise the remote manager
-        manager = VlcRemoteManager()
+        // Fallback for previews / restoration where the activity did not set one.
+        if (manager == null) {
+            manager = VlcRemoteManager(http = HttpVlcClient())
+        }
 
         // Bottom bar controls live in the host activity's layout.
         activity?.findViewById<ImageButton>(R.id.btn_play_pause)?.setOnClickListener {

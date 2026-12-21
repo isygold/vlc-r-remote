@@ -1,6 +1,6 @@
 # VLC‑R
 
-**VLC‑R** is an Android remote‑control app that lets you control VLC Media Player over **Bluetooth**.  
+**VLC‑R** is an Android remote‑control app that lets you control VLC Media Player over **Bluetooth** or **Wi‑Fi / Hotspot**.
 Play/pause, seek, volume, subtitle/audio track toggles, and folder selection – all from your phone while you watch a movie on your computer/TV running VLC.
 
 ---
@@ -15,7 +15,8 @@ Play/pause, seek, volume, subtitle/audio track toggles, and folder selection –
 - [x] Toggle audio track
 - [ ] Folder selection *(placeholder – not yet implemented)*
 - [x] Bluetooth RFCOMM connection with auto‑reconnect (remembers the last paired device)
-- [x] Optional Wi‑Fi fallback via VLC HTTP API
+- [x] Wi‑Fi / Hotspot mode via the direct VLC HTTP API
+- [x] Connection chooser on startup (Wi‑Fi/Hotspot or Bluetooth)
 
 ---
 
@@ -81,13 +82,27 @@ The bridge will print something like:
 
 If an unknown command is received the bridge logs it and continues.
 
-### 2. Android app
+### 2. Android app — Wi‑Fi / Hotspot mode (no bridge needed)
 
-- Open the project in Android Studio (`vlc-r/app/`).
+Use this mode when the phone and the VLC computer are on the same Wi‑Fi network, or when one of them is sharing a hotspot with the other.
+
+1. Enable VLC's web interface on the machine running VLC:
+   - Open VLC → `Tools → Preferences → Main interfaces` → check **Web**.
+   - Under `Main interfaces → Lua`, set the HTTP port (default `8080`) and, if desired, a password.
+   - Save and restart VLC.
+2. In VLC‑R choose **Wi‑Fi / Hotspot (VLC HTTP)** on the connection screen.
+3. Enter the VLC machine's IP/hostname and port (default `8080`), plus the VLC HTTP password if one is set.
+   - On a hotspot, the host is usually the hotspot gateway address (for example `192.168.43.1`).
+4. Tap **Connect** — the remote controls now talk directly to VLC's HTTP API.
+
+### 3. Android app — Bluetooth mode
+
 - Connect a Bluetooth‑paired device (the computer’s Bluetooth dongle running the bridge).
+- Choose **Bluetooth (RFCOMM bridge)** on the connection screen.
 - Launch the app, press the on‑screen buttons, and control VLC in real time.
+- Build/install APK from the GitHub Actions artifact `vlc-r-debug-apk` (or open the project in Android Studio).
 
-### 3. Pairing
+### 4. Pairing
 
 - On the computer, make the Bluetooth dongle discoverable and pair with the Android phone.
 - Accept any PIN/passkey prompts.
