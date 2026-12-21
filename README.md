@@ -21,14 +21,107 @@ Play/pause, seek, volume, subtitle/audio track toggles, and folder selection –
 
 ## Getting Started
 
-1. **Host side** – Run a tiny Bluetooth‑to‑VLC bridge (Python/Node) that listens on RFCOMM and forwards commands to the VLC HTTP API (or VLC CLI).  
-   Example bridge repo: https://github.com/IniterWorker/android-vlc-remote  
+### 1. Host‑side Bluetooth bridge (Python)
 
-2. **Android app** – Clone this repo, open in Android Studio, and connect a Bluetooth‑paired device.
+The repository includes a small Python script (`bridge.py`) that listens on an RFCOMM SPP channel and forwards the newline‑terminated commands sent by the Android app to the VLC HTTP API.
 
-3. **Pair your phone** with the host’s Bluetooth dongle (or use an existing A2DP/SPP module).
+**Prerequisites**
 
-4. **Launch the app**, press the on‑screen buttons, and control VLC in real time.
+- Python 3.x
+- `pip install pybluez`  (Python Bluetooth library)
+- VLC media player running on the same machine (or reachable IP) with the **HTTP API** enabled:
+  * Open VLC → `Tools → Preferences → Input / Codecs → Show setting: All` → `Access interfaces → Check "HTTP"` → Save.
+
+**Installation & running**
+
+```bash
+# 1️⃣ Clone this repo (already done) and navigate into it
+cd vlc-r
+
+# 2️⃣ Install the Python dependency
+pip install pybluez
+
+# 3️⃣ Find the RFCOMM channel your Bluetooth dongle uses.
+#    On Linux you can run `sdptool browse <local‑bluetooth‑address>`;
+#    the SPP channel is usually 1, but you can override it with `--channel N`.
+
+# 4️⃣ Start the bridge, replacing <VLC_IP> with the IP of the VLC host:
+python bridge.py <VLC_IP> [--channel 1]   # default channel 1, change if needed
+```
+
+The bridge will print something like:
+
+```
+[Bridge] Listening on RFCOMM channel 1 ... 
+[Bridge] VLC IP set to 192.168.1.42:8080
+[Bridge] Accepted connection from ('00:1A:2B:3C:4D:5E', 50256)
+[Bridge] Received command: pl_play
+```
+
+**Command mapping** (sent newline‑terminated from the Android app)
+
+| Command (sent by app) | VLC HTTP API equivalent |
+|-----------------------|--------------------------|
+| `pl_play`             | `pl_play`                |
+| `pl_pause`            | `pl_pause`               |
+| `pl_next`             | `pl_next`                |
+| `pl_previous`         | `pl_previous`            |
+| `volume?val=N`        | Sets VLC volume N (0‑512)|
+| `seek?val=P`          | Seeks P % forward/backward|
+| `fullscreen`          | Toggles fullscreen       |
+| `pl_loop`             | Toggles playlist loop    |
+| `subtitle?toggle=true` | (placeholder – currently ignored by the simple bridge) |
+| `audiotrack?next=true`| (placeholder)            |
+
+If an unknown command is received the bridge logs it and continues.
+
+### 2. Android app
+
+- Open the project in Android Studio (`vlc-r/app/`).
+- Connect a Bluetooth‑paired device (the computer’s Bluetooth dongle running the bridge).
+- Launch the app, press the on‑screen buttons, and control VLC in real time.
+
+### 3. Pairing
+
+- On the computer, make the Bluetooth dongle discoverable and pair with the Android phone.
+- Accept any PIN/passkey prompts.
+- Once paired, the Android app’s `BluetoothController` will automatically connect on startup (you can also invoke `connect(device)` programmatically).
+
+---
+
+## Project Structure (high‑level)
+
+```
+vlc-r/
+├─ app/
+│  ├─ src/main/
+│  │  ├─ java/com/example/vlc_r/
+│  │  │  ├─ MainActivity.kt
+│  │  │  ├─ RemoteControlFragment.kt
+│  │  │  ├─ VlcRemoteManager.kt
+│  │  │  ├─ BluetoothController.kt
+│  │  │  ├─ HttpVlcClient.kt
+│  │  │  ├─ Constants.kt
+│  │  │  └─ RemoteControlService.kt
+│  │  └─ res/layout/  (XML UI layouts)
+│  └─ AndroidManifest.xml
+├─ bridge.py            ← Python Bluetooth bridge (new)
+├─ README.md
+├─ build.gradle
+└─ .github/
+   └─ workflows/   (CI later)
+```
+
+---
+
+## Credits
+
+- **MistaKD/Bluetooth_Remote_VLC** – original feature list and UI ideas.  
+- **IniterWorker/android‑vlc‑remote** – VLC HTTP API command reference (`VLC_API.md`).  
+- **CloneTV/VLC‑TV‑Remote** – Android‑TV remote UI patterns.  
+- **nicolasbrailo/VlcFreemote** – general remote‑control design language.
+
+*Feel free to open issues, fork, or submit PRs. Happy viewing!*
 
 ---
 
