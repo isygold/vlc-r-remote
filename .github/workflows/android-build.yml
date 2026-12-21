@@ -22,14 +22,10 @@ jobs:
         with:
           # The Android SDK version to use (34 is the latest as of 2026)
           api-level: 34
-          # Optionally specify a platform version; 34 corresponds to Android 14
-          # The action will download the necessary SDK components.
-          # No need to provide a license; the action handles it.
-
-      # Accept SDK licenses (interactive prompt blocked in CI)
-      - name: Accept Android SDK licenses
-        run: |
-          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses
+          cmdline-tools-version: 12266719
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: true
+          packages: tools platform-tools
 
       # Install Java (the action pulls OpenJDK 17 by default)
       - name: Set up JDK 17
