@@ -94,7 +94,8 @@ Use this mode when the phone and the VLC computer are on the same Wi‑Fi networ
 2. In VLC‑R choose **Wi‑Fi / Hotspot (VLC HTTP)** on the connection screen.
 3. Enter the VLC machine's IP/hostname and port (default `8080`), plus the VLC HTTP password if one is set.
    - On a hotspot, the host is usually the hotspot gateway address (for example `192.168.43.1`).
-4. Tap **Connect** — the remote controls now talk directly to VLC's HTTP API.
+   - You can also tap **Auto-detect VLC on network** to scan your local Wi‑Fi/hotspot subnet and fill in the host automatically.
+4. Tap **Connect** — the remote screen shows a live **VLC connection test** result.
 
 ### 3. Android app — Bluetooth mode
 

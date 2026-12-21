@@ -19,7 +19,7 @@ import java.io.IOException
  */
 class HttpVlcClient(
     host: String = Constants.DEFAULT_WIFI_HOST,
-    private val port: Int = Constants.DEFAULT_WIFI_PORT,
+    port: Int = Constants.DEFAULT_WIFI_PORT,
     private val password: String = ""
 ) {
 
@@ -28,11 +28,16 @@ class HttpVlcClient(
 
     private val trimmedHost: String = host.trim()
     private val scheme: String = if (trimmedHost.startsWith("https://")) "https" else "http"
-    private val cleanHost: String = trimmedHost
+    private val hostAndPort: String = trimmedHost
         .removePrefix("https://")
         .removePrefix("http://")
         .trimEnd('/')
-    private val displayAddress: String = "$scheme://$cleanHost:$port"
+        .substringBefore('/')
+    private val embeddedPort: Int? = hostAndPort.substringAfter(':', "").toIntOrNull()
+    private val cleanHost: String =
+        if (embeddedPort != null) hostAndPort.substringBefore(':') else hostAndPort
+    private val effectivePort: Int = embeddedPort ?: port
+    private val displayAddress: String = "$scheme://$cleanHost:$effectivePort"
     private val baseUrl: String = "$displayAddress/requests/status.json"
 
     fun play() = send("pl_play")
@@ -41,7 +46,8 @@ class HttpVlcClient(
     fun prev() = send("pl_previous")
     fun stop() = send("pl_stop")
     fun volume(delta: Int) = send("volume?val=$delta")
-    fun seek(percent: Int) = send("seek?val=$percent")
+    fun seek(percent: Int) =
+        send("seek?val=${percent.coerceIn(0, 100)}%25")
     fun fullscreen() = send("fullscreen")
     fun toggleLoop() = send("pl_loop")
     fun repeatToggle() = send("pl_repeat")
@@ -58,10 +64,13 @@ class HttpVlcClient(
 
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
+                val phoneIp = VlcDiscovery.localIpv4()
+                val ipInfo = if (phoneIp != null) " Phone IP: $phoneIp." else ""
                 postResult(
                     callback,
                     false,
-                    "Cannot reach VLC at $displayAddress (${e.message ?: "connection failed"})"
+                    "Cannot reach VLC at $displayAddress.$ipInfo " +
+                        "Enable VLC Web interface and allow port $effectivePort in the firewall."
                 )
             }
 

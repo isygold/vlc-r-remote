@@ -40,11 +40,11 @@ class VlcRemoteManager(
         bt?.send(Constants.CMD_SEEK)
     }
 
-    /** Map a SeekBar progress (0-1000) to a VLC seek percentage and fire it. */
+    /** Map a SeekBar progress (0-10000) to a VLC seek percentage and fire it. */
     fun seekFromProgress(progress: Int) {
-        // progress 0-1000 -> 0-100 %
-        val percent = progress / 10f
-        http?.seek(percent.toInt())
+        // progress 0-10000 -> 0-100 %
+        val percent = (progress / 100f).toInt().coerceIn(0, 100)
+        http?.seek(percent)
         bt?.send(Constants.CMD_SEEK)
     }
 

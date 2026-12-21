@@ -12,7 +12,9 @@ import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.Button
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -101,6 +103,26 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
             .setNeutralButton(R.string.use_bluetooth) { _, _ -> connectBluetooth() }
             .setNegativeButton(R.string.cancel) { d, _ -> d.dismiss() }
             .create()
+
+        val detectButton = view.findViewById<Button>(R.id.btn_auto_detect)
+        val detectStatus = view.findViewById<TextView>(R.id.tv_detect_status)
+        detectButton.setOnClickListener {
+            val detectPort = portInput.text.toString().trim().toIntOrNull()
+                ?.takeIf { it in 1..65535 } ?: Constants.DEFAULT_WIFI_PORT
+            detectButton.isEnabled = false
+            detectStatus.text = getString(R.string.detecting_vlc)
+            VlcDiscovery.findVlcHost(detectPort) { foundHost ->
+                if (dialog.isShowing) {
+                    detectButton.isEnabled = true
+                    if (foundHost != null) {
+                        hostInput.setText(foundHost)
+                        detectStatus.text = getString(R.string.vlc_found, foundHost)
+                    } else {
+                        detectStatus.text = getString(R.string.vlc_not_found)
+                    }
+                }
+            }
+        }
 
         dialog.setOnShowListener {
             dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {

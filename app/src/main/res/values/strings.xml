@@ -27,6 +27,10 @@
     <string name="wifi_host_hint">VLC host IP (e.g. 192.168.1.100)</string>
     <string name="wifi_port_hint">Port (default 8080)</string>
     <string name="wifi_password_hint">VLC HTTP password (optional)</string>
+    <string name="auto_detect_vlc">Auto-detect VLC on network</string>
+    <string name="detecting_vlc">Searching for VLC on your network…</string>
+    <string name="vlc_found">Found VLC at %1$s</string>
+    <string name="vlc_not_found">No VLC found. Enter the computer\'s IP manually, enable VLC Web interface, and allow the port in the firewall.</string>
     <string name="wifi_host_required">Enter the VLC host IP address</string>
     <string name="wifi_port_invalid">Enter a valid port between 1 and 65535</string>
     <string name="connect">Connect</string>
