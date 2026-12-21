@@ -5,17 +5,19 @@ Play/pause, seek, volume, subtitle/audio track toggles, and folder selection –
 
 ---
 
-## Features (planned)
+## Features
 
-- [ ] Play / Pause
-- [ ] Volume up / down
-- [ ] Next / Previous video
-- [ ] Seek in 10 s increments
-- [ ] Toggle subtitles
-- [ ] Toggle audio track
-- [ ] Folder selection
-- [ ] Bluetooth RFCOMM connection (auto‑reconnect)
-- [ ] Optional Wi‑Fi fallback via VLC HTTP API
+- [x] Play / Pause
+- [x] Volume up / down
+- [x] Next / Previous video
+- [x] Seek in 10 s increments
+- [x] Toggle subtitles
+- [x] Toggle audio track
+- [ ] Folder selection *(placeholder – not yet implemented)*
+- [x] Bluetooth RFCOMM connection with auto‑reconnect (remembers the last paired device)
+- [x] Optional Wi‑Fi fallback via VLC HTTP API
+
+---
 
 ---
 
@@ -70,6 +72,10 @@ The bridge will print something like:
 | `seek?val=P`          | Seeks P % forward/backward|
 | `fullscreen`          | Toggles fullscreen       |
 | `pl_loop`             | Toggles playlist loop    |
+| `pl_repeat`           | Toggles repeat (currently playing item) |
+| `pl_random`           | Toggles random playback |
+| `aspectratio?val=16:9`| Sets aspect ratio (example) |
+| `rate?val=1.5`        | Changes playback speed (example 1.5×) |
 | `subtitle?toggle=true` | (placeholder – currently ignored by the simple bridge) |
 | `audiotrack?next=true`| (placeholder)            |
 
@@ -85,7 +91,8 @@ If an unknown command is received the bridge logs it and continues.
 
 - On the computer, make the Bluetooth dongle discoverable and pair with the Android phone.
 - Accept any PIN/passkey prompts.
-- Once paired, the Android app’s `BluetoothController` will automatically connect on startup (you can also invoke `connect(device)` programmatically).
+- Once paired, the Android app will **remember the last connected device** (its Bluetooth address) and automatically reconnect to it on every launch. If the saved device is no longer bonded, the app falls back to the first available paired device.
+- You can also manually select a different device by going to the Android Bluetooth settings.
 
 ---
 
