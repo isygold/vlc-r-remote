@@ -17,6 +17,9 @@
     <string name="disconnect">Disconnect</string>
     <string name="choose_connection">Choose connection</string>
     <string name="connection_settings">Connection settings (Wi-Fi / Bluetooth)</string>
+    <string name="test_connection">Test VLC connection</string>
+    <string name="connection_not_tested">Connection not tested</string>
+    <string name="testing_connection">Testing VLC connection…</string>
     <string name="use_bluetooth">Use Bluetooth</string>
     <string name="mode_wifi">Wi-Fi / Hotspot (VLC HTTP)</string>
     <string name="mode_bluetooth">Bluetooth (RFCOMM bridge)</string>

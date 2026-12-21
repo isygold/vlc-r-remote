@@ -1,5 +1,6 @@
 package com.example.vlc_r
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -8,6 +9,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.ImageButton
 import android.widget.SeekBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 
@@ -89,6 +91,13 @@ class RemoteControlFragment : Fragment() {
             (activity as? MainActivity)?.showConnectionSettings()
         }
 
+        // ----- VLC reachability status & manual test -----
+        val statusView = view.findViewById<TextView>(R.id.tv_connection_status)
+        view.findViewById<Button>(R.id.btn_test_connection)?.setOnClickListener {
+            runConnectionTest(statusView)
+        }
+        runConnectionTest(statusView)
+
         // ----- Folder selection (placeholder) -----
         view.findViewById<Button>(R.id.btn_folder)?.setOnClickListener {
             Toast.makeText(
@@ -96,6 +105,17 @@ class RemoteControlFragment : Fragment() {
                 "Folder select (not implemented yet)",
                 Toast.LENGTH_SHORT
             ).show()
+        }
+    }
+
+    private fun runConnectionTest(statusView: TextView) {
+        statusView.text = getString(R.string.testing_connection)
+        statusView.setTextColor(Color.DKGRAY)
+        manager?.testConnection { ok, message ->
+            if (isAdded) {
+                statusView.text = message
+                statusView.setTextColor(Color.parseColor(if (ok) "#2E7D32" else "#C62828"))
+            }
         }
     }
 }

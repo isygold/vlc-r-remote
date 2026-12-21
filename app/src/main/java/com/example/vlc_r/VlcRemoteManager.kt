@@ -80,5 +80,17 @@ class VlcRemoteManager(
         bt?.send("audiotrack?next=true")
     }
 
+    /** Reports whether the active transport is actually connected/reachable. */
+    fun testConnection(callback: (Boolean, String) -> Unit) {
+        val httpClient = http
+        if (httpClient != null) {
+            httpClient.testConnection(callback)
+        } else {
+            val connected = bt?.isConnected() == true
+            val message = if (connected) "Bluetooth connected" else "Bluetooth not connected"
+            callback(connected, message)
+        }
+    }
+
     // expose other API methods as needed
 }

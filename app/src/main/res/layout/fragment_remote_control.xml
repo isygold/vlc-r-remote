@@ -19,6 +19,21 @@
             android:text="@string/now_playing"
             android:textColor="?attr/colorOnPrimary"/>
 
+        <TextView
+            android:id="@+id/tv_connection_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/connection_not_tested"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btn_test_connection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/test_connection" />
+
         <SeekBar
             android:id="@+id/seek_time"
             android:layout_width="match_parent"

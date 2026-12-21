@@ -17,6 +17,7 @@ Play/pause, seek, volume, subtitle/audio track toggles, and folder selection –
 - [x] Bluetooth RFCOMM connection with auto‑reconnect (remembers the last paired device)
 - [x] Wi‑Fi / Hotspot mode via the direct VLC HTTP API
 - [x] Connection chooser on startup (Wi‑Fi/Hotspot or Bluetooth)
+- [x] Live VLC connection test / status indicator
 
 ---
 
