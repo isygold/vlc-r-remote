@@ -84,6 +84,11 @@ class RemoteControlFragment : Fragment() {
             manager?.next()
         }
 
+        // ----- Connection settings (Wi-Fi / Hotspot or Bluetooth) -----
+        view.findViewById<Button>(R.id.btn_connection)?.setOnClickListener {
+            (activity as? MainActivity)?.showConnectionSettings()
+        }
+
         // ----- Folder selection (placeholder) -----
         view.findViewById<Button>(R.id.btn_folder)?.setOnClickListener {
             Toast.makeText(

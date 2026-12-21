@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -39,10 +40,29 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
             Constants.LAST_CONNECTED_DEVICE_ADDRESS, ""
         ) ?: ""
 
-        showConnectionModeDialog()
+        // The app always opens directly in Wi-Fi / Hotspot mode, so Bluetooth
+        // availability can never block access to the remote screen.
+        findViewById<View>(R.id.toolbar)?.setOnClickListener {
+            showConnectionSettings()
+        }
+
+        val host = prefs.getString(Constants.KEY_WIFI_HOST, Constants.DEFAULT_WIFI_HOST)
+            ?: Constants.DEFAULT_WIFI_HOST
+        val port = prefs.getInt(Constants.KEY_WIFI_PORT, Constants.DEFAULT_WIFI_PORT)
+        val password = prefs.getString(Constants.KEY_WIFI_PASSWORD, "") ?: ""
+
+        openRemoteControl(VlcRemoteManager(http = HttpVlcClient(host, port, password)))
+
+        if (!prefs.contains(Constants.KEY_WIFI_HOST)) {
+            window.decorView.post {
+                if (!isFinishing) showWifiDialog()
+            }
+        }
     }
 
-    private fun showConnectionModeDialog() {
+    /** Opens the connection chooser (Wi-Fi / Hotspot or Bluetooth). */
+    fun showConnectionSettings() {
+        if (isFinishing) return
         val options = arrayOf(
             getString(R.string.mode_wifi),
             getString(R.string.mode_bluetooth)
@@ -78,6 +98,7 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
             .setTitle(R.string.wifi_dialog_title)
             .setView(view)
             .setPositiveButton(R.string.connect, null)
+            .setNeutralButton(R.string.use_bluetooth) { _, _ -> connectBluetooth() }
             .setNegativeButton(R.string.cancel) { d, _ -> d.dismiss() }
             .create()
 
@@ -134,7 +155,6 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
                 startBluetoothConnection()
             } else {
                 Toast.makeText(this, R.string.bluetooth_permission_required, Toast.LENGTH_LONG).show()
-                showConnectionModeDialog()
             }
         }
     }
@@ -143,7 +163,7 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
         val adapter = BluetoothAdapter.getDefaultAdapter()
         if (adapter == null) {
             Toast.makeText(this, R.string.bluetooth_not_supported, Toast.LENGTH_LONG).show()
-            showConnectionModeDialog()
+            showConnectionSettings()
             return
         }
 
@@ -168,7 +188,7 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
             bluetoothController!!.connect(selectedDevice!!)
         } else {
             Toast.makeText(this, R.string.no_paired_bluetooth_devices, Toast.LENGTH_LONG).show()
-            showConnectionModeDialog()
+            showConnectionSettings()
         }
     }
 

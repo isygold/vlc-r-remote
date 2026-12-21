@@ -16,6 +16,8 @@
     <string name="settings">Settings</string>
     <string name="disconnect">Disconnect</string>
     <string name="choose_connection">Choose connection</string>
+    <string name="connection_settings">Connection settings (Wi-Fi / Bluetooth)</string>
+    <string name="use_bluetooth">Use Bluetooth</string>
     <string name="mode_wifi">Wi-Fi / Hotspot (VLC HTTP)</string>
     <string name="mode_bluetooth">Bluetooth (RFCOMM bridge)</string>
     <string name="wifi_dialog_title">Wi-Fi / Hotspot connection</string>

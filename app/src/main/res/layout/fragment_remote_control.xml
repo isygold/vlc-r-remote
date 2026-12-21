@@ -92,6 +92,13 @@
                 android:contentDescription="@string/next_track"/>
         </LinearLayout>
 
+        <Button
+            android:id="@+id/btn_connection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/connection_settings" />
+
         <!-- Folder selection (optional) -->
         <Button
             android:id="@+id/btn_folder"
