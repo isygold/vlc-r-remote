@@ -29,6 +29,7 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
     private var selectedDevice: BluetoothDevice? = null
     private var bluetoothController: BluetoothController? = null
     private var lastConnectedAddress: String = ""
+    private var wifiDialog: AlertDialog? = null
 
     private val prefs: SharedPreferences by lazy {
         getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE)
@@ -78,6 +79,14 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
         VlcDiscovery.probeHost(applicationContext, host, port, password) { status ->
             if (isFinishing || isDestroyed) return@probeHost
             if (status != VlcHostStatus.UNREACHABLE) return@probeHost
+            if (VlcDiscovery.isLocalAddress(host)) {
+                // The saved host is this phone's own address and nothing is listening
+                // there. Forget it and reopen auto-detection for the computer's VLC.
+                prefs.edit().remove(Constants.KEY_WIFI_HOST).apply()
+                wifiDialog?.dismiss()
+                showWifiDialog()
+                return@probeHost
+            }
             if (!VlcDiscovery.hasLanConnection(applicationContext)) return@probeHost
             VlcDiscovery.findVlcHost(applicationContext, port, password) { result ->
                 if (isFinishing || isDestroyed) return@findVlcHost
@@ -149,6 +158,10 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
             .setNeutralButton(R.string.use_bluetooth) { _, _ -> connectBluetooth() }
             .setNegativeButton(R.string.cancel) { d, _ -> d.dismiss() }
             .create()
+        wifiDialog = dialog
+        dialog.setOnDismissListener {
+            if (wifiDialog === dialog) wifiDialog = null
+        }
 
         val autoConnectOnDiscover =
             (prefs.getString(Constants.KEY_WIFI_HOST, "") ?: "").isBlank()

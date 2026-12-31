@@ -100,7 +100,14 @@ Use this mode when the phone and the VLC computer are on the same Wi‑Fi networ
    - On first setup, VLC is found and connected automatically when no password is required. If a saved host becomes unreachable, the app re-discovers and reconnects automatically on the current network.
    - You can still tap **Auto-detect VLC (IPv4 / IPv6)** or enter the computer's IP/hostname manually, including IPv6 such as `2001:db8::5` or `[fe80::1]`.
    - The phone's HTTP requests are bound to the active Wi‑Fi/LAN network, so local control works even when Wi‑Fi has no internet and mobile data is active.
+   - If the saved host is actually this phone's own IP (e.g. the red test message shows the same address under "This phone") and nothing is listening there, the app forgets it and reopens auto-detection automatically.
 4. Tap **Connect** if prompted — the remote screen shows a live **VLC connection test** result.
+
+**Quick check on the computer**
+
+- Open `http://localhost:8080` in the computer's browser. If the VLC web page does not load, enable **Tools → Preferences → Main interfaces → Web** and restart VLC.
+- Find the computer's LAN IP (`ipconfig` on Windows, `ipconfig getifaddr en0` on macOS, `hostname -I` on Linux) and open `http://<computer-ip>:8080` from the computer first. If localhost works but the LAN IP does not, allow port `8080` through the firewall (and make sure VLC is listening on all interfaces, e.g. `--http-host=0.0.0.0`).
+- If the computer is sharing its hotspot, its IP is usually the phone's gateway; if the phone is sharing the hotspot, the computer gets a client address on the phone's hotspot subnet — **Auto-detect** scans that subnet for it.
 
 ### 3. Android app — Bluetooth mode
 

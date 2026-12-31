@@ -82,12 +82,17 @@ class HttpVlcClient(
                 } else {
                     " Phone is not on a Wi-Fi/hotspot LAN."
                 }
+                val guidance = if (VlcDiscovery.isLocalAddress(cleanHost)) {
+                    " That is this phone's own address, not the computer running VLC. " +
+                        "Enter the computer's Wi-Fi/hotspot IP, or tap Auto-detect in Connection settings."
+                } else {
+                    " Enable VLC Web interface, allow port $effectivePort in the firewall, " +
+                        "and make sure phone and VLC are on the same Wi-Fi/hotspot."
+                }
                 postResult(
                     callback,
                     false,
-                    "Cannot reach VLC at $displayAddress.$ipInfo " +
-                        "Enable VLC Web interface, allow port $effectivePort in the firewall, " +
-                        "and make sure phone and VLC are on the same Wi-Fi/hotspot."
+                    "Cannot reach VLC at $displayAddress.$ipInfo$guidance"
                 )
             }
 

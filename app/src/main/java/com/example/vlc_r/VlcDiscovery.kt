@@ -115,6 +115,42 @@ object VlcDiscovery {
         return snapshot(context?.applicationContext).hasLanAddress
     }
 
+    /** True when the host refers to this phone itself (including localhost). */
+    fun isLocalAddress(host: String): Boolean {
+        var h = host.trim()
+            .removePrefix("http://")
+            .removePrefix("https://")
+            .trimEnd('/')
+            .substringBefore('/')
+        if (h.startsWith("[")) {
+            val end = h.indexOf(']')
+            if (end > 0) h = h.substring(1, end)
+        } else {
+            val firstColon = h.indexOf(':')
+            val lastColon = h.lastIndexOf(':')
+            if (firstColon > 0 && firstColon == lastColon) {
+                val port = h.substring(lastColon + 1).toIntOrNull()
+                if (port != null) h = h.substring(0, firstColon)
+            }
+        }
+        h = h.substringBefore('%')
+        if (h.isEmpty()) return false
+        if (h.equals("localhost", ignoreCase = true) || h == "127.0.0.1" || h == "::1") {
+            return true
+        }
+        val snap = snapshot(null)
+        for (v in snap.ipv4Hosts) {
+            if (v == h) return true
+        }
+        for (v in snap.ipv6Hosts) {
+            if (v.equals(h, ignoreCase = true)) return true
+        }
+        for (v in snap.ipv6LinkLocal) {
+            if (v.substringBefore('%').equals(h, ignoreCase = true)) return true
+        }
+        return false
+    }
+
     /** Used in error messages: this phone's LAN IPv4/IPv6 address(es), or null. */
     fun localAddressSummary(): String? {
         val snap = snapshot(null)
