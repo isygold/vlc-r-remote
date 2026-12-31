@@ -48,16 +48,64 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
             showConnectionSettings()
         }
 
-        val host = prefs.getString(Constants.KEY_WIFI_HOST, Constants.DEFAULT_WIFI_HOST)
-            ?: Constants.DEFAULT_WIFI_HOST
+        val savedHost = prefs.getString(Constants.KEY_WIFI_HOST, "") ?: ""
+        val host = if (savedHost.isBlank()) Constants.DEFAULT_WIFI_HOST else savedHost
         val port = prefs.getInt(Constants.KEY_WIFI_PORT, Constants.DEFAULT_WIFI_PORT)
         val password = prefs.getString(Constants.KEY_WIFI_PASSWORD, "") ?: ""
 
-        openRemoteControl(VlcRemoteManager(http = HttpVlcClient(host, port, password)))
+        openRemoteControl(
+            VlcRemoteManager(
+                http = HttpVlcClient(host, port, password, applicationContext)
+            )
+        )
 
-        if (!prefs.contains(Constants.KEY_WIFI_HOST)) {
+        if (savedHost.isBlank()) {
             window.decorView.post {
-                if (!isFinishing) showWifiDialog()
+                if (!isFinishing && !isDestroyed) showWifiDialog()
+            }
+        } else {
+            autoRediscoverIfNeeded(savedHost, port, password)
+        }
+    }
+
+    /**
+     * If the saved VLC host is unreachable, automatically look for VLC on the
+     * current Wi-Fi/hotspot network using the phone's IPv4/IPv6 addresses and
+     * gateway, then reconnect without any user interaction.
+     */
+    private fun autoRediscoverIfNeeded(host: String, port: Int, password: String) {
+        if (!VlcDiscovery.hasLanConnection(applicationContext)) return
+        VlcDiscovery.probeHost(applicationContext, host, port, password) { status ->
+            if (isFinishing || isDestroyed) return@probeHost
+            if (status != VlcHostStatus.UNREACHABLE) return@probeHost
+            if (!VlcDiscovery.hasLanConnection(applicationContext)) return@probeHost
+            VlcDiscovery.findVlcHost(applicationContext, port, password) { result ->
+                if (isFinishing || isDestroyed) return@findVlcHost
+                if (result != null && !result.requiresPassword) {
+                    val current = prefs.getString(Constants.KEY_WIFI_HOST, "") ?: ""
+                    if (current != result.host) {
+                        prefs.edit()
+                            .putString(Constants.KEY_CONNECTION_MODE, Constants.MODE_WIFI)
+                            .putString(Constants.KEY_WIFI_HOST, result.host)
+                            .putInt(Constants.KEY_WIFI_PORT, port)
+                            .apply()
+                        openRemoteControl(
+                            VlcRemoteManager(
+                                http = HttpVlcClient(
+                                    result.host,
+                                    port,
+                                    password,
+                                    applicationContext
+                                )
+                            )
+                        )
+                        Toast.makeText(
+                            applicationContext,
+                            getString(R.string.vlc_reconnected_automatically, result.host),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
             }
         }
     }
@@ -86,11 +134,9 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
         val hostInput = view.findViewById<EditText>(R.id.wifi_host)
         val portInput = view.findViewById<EditText>(R.id.wifi_port)
         val passwordInput = view.findViewById<EditText>(R.id.wifi_password)
+        val localNetworkView = view.findViewById<TextView>(R.id.tv_local_network)
 
-        hostInput.setText(
-            prefs.getString(Constants.KEY_WIFI_HOST, Constants.DEFAULT_WIFI_HOST)
-                ?: Constants.DEFAULT_WIFI_HOST
-        )
+        hostInput.setText(prefs.getString(Constants.KEY_WIFI_HOST, "") ?: "")
         portInput.setText(
             prefs.getInt(Constants.KEY_WIFI_PORT, Constants.DEFAULT_WIFI_PORT).toString()
         )
@@ -104,25 +150,61 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
             .setNegativeButton(R.string.cancel) { d, _ -> d.dismiss() }
             .create()
 
+        val autoConnectOnDiscover =
+            (prefs.getString(Constants.KEY_WIFI_HOST, "") ?: "").isBlank()
+
         val detectButton = view.findViewById<Button>(R.id.btn_auto_detect)
         val detectStatus = view.findViewById<TextView>(R.id.tv_detect_status)
-        detectButton.setOnClickListener {
+
+        fun startDetection() {
             val detectPort = portInput.text.toString().trim().toIntOrNull()
                 ?.takeIf { it in 1..65535 } ?: Constants.DEFAULT_WIFI_PORT
+            val summary = VlcDiscovery.localNetworkSummary(this@MainActivity)
+            localNetworkView.text = if (summary != null) {
+                getString(R.string.local_network_info, summary)
+            } else {
+                getString(R.string.local_network_none)
+            }
             detectButton.isEnabled = false
             detectStatus.text = getString(R.string.detecting_vlc)
-            VlcDiscovery.findVlcHost(detectPort) { foundHost ->
+            val detectPassword = passwordInput.text.toString()
+            VlcDiscovery.findVlcHost(
+                this@MainActivity,
+                detectPort,
+                detectPassword
+            ) { result ->
                 if (dialog.isShowing) {
                     detectButton.isEnabled = true
-                    if (foundHost != null) {
-                        hostInput.setText(foundHost)
-                        detectStatus.text = getString(R.string.vlc_found, foundHost)
+                    if (result != null) {
+                        hostInput.setText(result.host)
+                        val password = passwordInput.text.toString()
+                        when {
+                            autoConnectOnDiscover && !result.requiresPassword &&
+                                password.isEmpty() -> {
+                                detectStatus.text =
+                                    getString(R.string.vlc_found_connecting, result.host)
+                                saveWifiAndOpen(result.host, detectPort, password, dialog)
+                            }
+                            result.requiresPassword && password.isEmpty() -> {
+                                detectStatus.text =
+                                    getString(
+                                        R.string.vlc_found_password_required,
+                                        result.host
+                                    )
+                            }
+                            else -> {
+                                detectStatus.text =
+                                    getString(R.string.vlc_found, result.host)
+                            }
+                        }
                     } else {
-                        detectStatus.text = getString(R.string.vlc_not_found)
+                        detectStatus.text = getString(R.string.vlc_not_found, detectPort)
                     }
                 }
             }
         }
+
+        detectButton.setOnClickListener { startDetection() }
 
         dialog.setOnShowListener {
             dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
@@ -136,20 +218,31 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
                     Toast.makeText(this, R.string.wifi_port_invalid, Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                val password = passwordInput.text.toString()
-
-                prefs.edit()
-                    .putString(Constants.KEY_CONNECTION_MODE, Constants.MODE_WIFI)
-                    .putString(Constants.KEY_WIFI_HOST, host)
-                    .putInt(Constants.KEY_WIFI_PORT, port)
-                    .putString(Constants.KEY_WIFI_PASSWORD, password)
-                    .apply()
-
-                dialog.dismiss()
-                openRemoteControl(VlcRemoteManager(http = HttpVlcClient(host, port, password)))
+                saveWifiAndOpen(host, port, passwordInput.text.toString(), dialog)
             }
         }
         dialog.show()
+        startDetection()
+    }
+
+    private fun saveWifiAndOpen(
+        host: String,
+        port: Int,
+        password: String,
+        dialog: AlertDialog?
+    ) {
+        prefs.edit()
+            .putString(Constants.KEY_CONNECTION_MODE, Constants.MODE_WIFI)
+            .putString(Constants.KEY_WIFI_HOST, host)
+            .putInt(Constants.KEY_WIFI_PORT, port)
+            .putString(Constants.KEY_WIFI_PASSWORD, password)
+            .apply()
+        dialog?.dismiss()
+        openRemoteControl(
+            VlcRemoteManager(
+                http = HttpVlcClient(host, port, password, applicationContext)
+            )
+        )
     }
 
     private fun connectBluetooth() {

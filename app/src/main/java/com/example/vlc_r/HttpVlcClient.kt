@@ -1,5 +1,6 @@
 package com.example.vlc_r
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -10,6 +11,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 /**
  * VLC HTTP API client used for Wi-Fi / hotspot control.
@@ -20,24 +22,34 @@ import java.io.IOException
 class HttpVlcClient(
     host: String = Constants.DEFAULT_WIFI_HOST,
     port: Int = Constants.DEFAULT_WIFI_PORT,
-    private val password: String = ""
+    private val password: String = "",
+    context: Context? = null
 ) {
 
-    private val client = OkHttpClient()
+    private val client: OkHttpClient = OkHttpClient.Builder().apply {
+        val factory = VlcDiscovery.lanSocketFactory(context?.applicationContext)
+        if (factory != null) {
+            socketFactory(factory)
+        }
+        connectTimeout(4, TimeUnit.SECONDS)
+        readTimeout(4, TimeUnit.SECONDS)
+    }.build()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val trimmedHost: String = host.trim()
     private val scheme: String = if (trimmedHost.startsWith("https://")) "https" else "http"
-    private val hostAndPort: String = trimmedHost
+    private val rawHostPart: String = trimmedHost
         .removePrefix("https://")
         .removePrefix("http://")
         .trimEnd('/')
         .substringBefore('/')
-    private val embeddedPort: Int? = hostAndPort.substringAfter(':', "").toIntOrNull()
-    private val cleanHost: String =
-        if (embeddedPort != null) hostAndPort.substringBefore(':') else hostAndPort
+    private val parsedHostPort: Pair<String, Int?> = parseHostPort(rawHostPart)
+    private val cleanHost: String = parsedHostPort.first
+    private val embeddedPort: Int? = parsedHostPort.second
+    private val hostForUrl: String =
+        if (cleanHost.contains(':') && !cleanHost.startsWith("[")) "[$cleanHost]" else cleanHost
     private val effectivePort: Int = embeddedPort ?: port
-    private val displayAddress: String = "$scheme://$cleanHost:$effectivePort"
+    private val displayAddress: String = "$scheme://$hostForUrl:$effectivePort"
     private val baseUrl: String = "$displayAddress/requests/status.json"
 
     fun play() = send("pl_play")
@@ -64,28 +76,45 @@ class HttpVlcClient(
 
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                val phoneIp = VlcDiscovery.localIpv4()
-                val ipInfo = if (phoneIp != null) " Phone IP: $phoneIp." else ""
+                val local = VlcDiscovery.localAddressSummary()
+                val ipInfo = if (local != null) {
+                    " This phone: $local."
+                } else {
+                    " Phone is not on a Wi-Fi/hotspot LAN."
+                }
                 postResult(
                     callback,
                     false,
                     "Cannot reach VLC at $displayAddress.$ipInfo " +
-                        "Enable VLC Web interface and allow port $effectivePort in the firewall."
+                        "Enable VLC Web interface, allow port $effectivePort in the firewall, " +
+                        "and make sure phone and VLC are on the same Wi-Fi/hotspot."
                 )
             }
 
             override fun onResponse(call: Call, response: Response) {
                 response.use {
                     when {
-                        it.isSuccessful -> postResult(
-                            callback,
-                            true,
-                            "Connected to VLC at $displayAddress"
-                        )
+                        it.isSuccessful -> {
+                            val body = it.body?.string() ?: ""
+                            if (body.contains("\"state\"") || body.contains("\"volume\"")) {
+                                postResult(
+                                    callback,
+                                    true,
+                                    "Connected to VLC at $displayAddress"
+                                )
+                            } else {
+                                postResult(
+                                    callback,
+                                    false,
+                                    "A server responded at $displayAddress, but it is not VLC's HTTP interface."
+                                )
+                            }
+                        }
                         it.code == 401 -> postResult(
                             callback,
                             false,
-                            "VLC rejected the password (HTTP 401) at $displayAddress"
+                            "VLC rejected the password (HTTP 401) at $displayAddress. " +
+                                "Check the VLC HTTP password in Connection settings."
                         )
                         else -> postResult(
                             callback,
@@ -145,5 +174,29 @@ class HttpVlcClient(
 
     private fun postResult(callback: (Boolean, String) -> Unit, ok: Boolean, message: String) {
         mainHandler.post { callback(ok, message) }
+    }
+
+    private fun parseHostPort(value: String): Pair<String, Int?> {
+        // Bracketed IPv6, optionally followed by :port
+        if (value.startsWith("[")) {
+            val end = value.indexOf(']')
+            if (end > 0) {
+                val hostPart = value.substring(1, end)
+                val rest = value.substring(end + 1)
+                val portPart = if (rest.startsWith(":")) rest.substring(1).toIntOrNull() else null
+                return hostPart to portPart
+            }
+        }
+        // hostname/IPv4 with :port (a single colon)
+        val firstColon = value.indexOf(':')
+        val lastColon = value.lastIndexOf(':')
+        if (firstColon > 0 && firstColon == lastColon) {
+            val maybePort = value.substring(lastColon + 1).toIntOrNull()
+            if (maybePort != null) {
+                return value.substring(0, firstColon) to maybePort
+            }
+        }
+        // Plain hostname, IPv4, or bare IPv6 address without a port
+        return value to null
     }
 }

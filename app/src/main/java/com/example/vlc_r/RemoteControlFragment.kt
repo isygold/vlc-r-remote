@@ -34,7 +34,9 @@ class RemoteControlFragment : Fragment() {
 
         // Fallback for previews / restoration where the activity did not set one.
         if (manager == null) {
-            manager = VlcRemoteManager(http = HttpVlcClient())
+            manager = VlcRemoteManager(
+                http = HttpVlcClient(context = requireContext().applicationContext)
+            )
         }
 
         // Bottom bar controls live in the host activity's layout.

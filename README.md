@@ -18,6 +18,8 @@ Play/pause, seek, volume, subtitle/audio track toggles, and folder selection –
 - [x] Wi‑Fi / Hotspot mode via the direct VLC HTTP API
 - [x] Connection chooser on startup (Wi‑Fi/Hotspot or Bluetooth)
 - [x] Live VLC connection test / status indicator
+- [x] Automatic Wi‑Fi/hotspot host discovery using the phone's IPv4/IPv6 network and gateway
+- [x] Automatic reconnect when the saved host is unreachable on the current network
 
 ---
 
@@ -92,10 +94,13 @@ Use this mode when the phone and the VLC computer are on the same Wi‑Fi networ
    - Under `Main interfaces → Lua`, set the HTTP port (default `8080`) and, if desired, a password.
    - Save and restart VLC.
 2. In VLC‑R choose **Wi‑Fi / Hotspot (VLC HTTP)** on the connection screen.
-3. Enter the VLC machine's IP/hostname and port (default `8080`), plus the VLC HTTP password if one is set.
-   - On a hotspot, the host is usually the hotspot gateway address (for example `192.168.43.1`).
-   - You can also tap **Auto-detect VLC on network** to scan your local Wi‑Fi/hotspot subnet and fill in the host automatically.
-4. Tap **Connect** — the remote screen shows a live **VLC connection test** result.
+3. Let VLC‑R auto-detect VLC, or enter its address manually.
+   - The app reads the phone's current Wi‑Fi/hotspot **IPv4 and IPv6 addresses and gateway** automatically and shows them in the connection dialog.
+   - It derives the local IPv4 subnet from the phone's Wi‑Fi IP, tries the gateway/DNS addresses first (when the computer shares its hotspot it is usually the gateway, e.g. `192.168.43.1`), and probes IPv6 candidates (gateway, `prefix::1` and `::1`). It also tries `127.0.0.1`/`::1` if VLC is running on the phone itself.
+   - On first setup, VLC is found and connected automatically when no password is required. If a saved host becomes unreachable, the app re-discovers and reconnects automatically on the current network.
+   - You can still tap **Auto-detect VLC (IPv4 / IPv6)** or enter the computer's IP/hostname manually, including IPv6 such as `2001:db8::5` or `[fe80::1]`.
+   - The phone's HTTP requests are bound to the active Wi‑Fi/LAN network, so local control works even when Wi‑Fi has no internet and mobile data is active.
+4. Tap **Connect** if prompted — the remote screen shows a live **VLC connection test** result.
 
 ### 3. Android app — Bluetooth mode
 
