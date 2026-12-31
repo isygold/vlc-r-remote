@@ -6,6 +6,7 @@
     <string name="play_pause">Play/Pause</string>
     <string name="next">Next</string>
     <string name="volume">Volume</string>
+    <string name="track_position">Seek (track position)</string>
     <string name="toggle_subtitle">Subtitle</string>
     <string name="toggle_audio">Audio Track</string>
     <string name="toggle_audio_track">Audio Track</string>
