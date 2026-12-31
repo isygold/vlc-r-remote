@@ -151,12 +151,35 @@ object VlcDiscovery {
         return false
     }
 
-    /** Used in error messages: this phone's LAN IPv4/IPv6 address(es), or null. */
+    /**
+     * True/false when [host] is an IPv4 address and this phone has at least one
+     * LAN IPv4 subnet; null when it cannot be determined (IPv6/hostname).
+     */
+    fun isHostInLocalSubnet(host: String): Boolean? {
+        val target = parseIpv4Int(host.trim().substringBefore('%')) ?: return null
+        val snap = snapshot(null)
+        if (snap.ipv4Subnets.isEmpty()) return null
+        for (subnet in snap.ipv4Subnets) {
+            val local = parseIpv4Int(subnet.ip) ?: continue
+            val prefix = subnet.prefixLength
+            if (prefix !in 1..32) continue
+            val mask = if (prefix == 32) -1 else (-1) shl (32 - prefix)
+            if ((target and mask) == (local and mask)) return true
+        }
+        return false
+    }
+
+    /** Used in error messages: this phone's LAN IPv4/prefix, gateway and IPv6 addresses. */
     fun localAddressSummary(): String? {
         val snap = snapshot(null)
         val parts = ArrayList<String>()
         if (snap.ipv4Hosts.isNotEmpty()) {
-            parts.add("IPv4 " + snap.ipv4Hosts.distinct().joinToString(", "))
+            val prefixes = snap.ipv4Subnets.associate { it.ip to it.prefixLength }
+            val labels = snap.ipv4Hosts.distinct().map { ip ->
+                val prefix = prefixes[ip]
+                if (prefix != null && prefix in 1..32) "$ip/$prefix" else ip
+            }
+            parts.add("IPv4 " + labels.joinToString(", "))
         }
         if (snap.ipv6Hosts.isNotEmpty()) {
             parts.add("IPv6 " + snap.ipv6Hosts.distinct().joinToString(", "))
@@ -167,7 +190,22 @@ object VlcDiscovery {
                 .joinToString(", ")
             parts.add("IPv6 link-local $addresses")
         }
+        if (snap.gateways.isNotEmpty()) {
+            parts.add("gateway " + snap.gateways.distinct().joinToString(", "))
+        }
         return if (parts.isEmpty()) null else parts.joinToString(" · ")
+    }
+
+    private fun parseIpv4Int(value: String): Int? {
+        val parts = value.split('.')
+        if (parts.size != 4) return null
+        var result = 0
+        for (part in parts) {
+            val n = part.toIntOrNull() ?: return null
+            if (n !in 0..255) return null
+            result = (result shl 8) or n
+        }
+        return result
     }
 
     /** Kept for compatibility: first LAN IPv4 address, or null. */

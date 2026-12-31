@@ -82,12 +82,29 @@ class HttpVlcClient(
                 } else {
                     " Phone is not on a Wi-Fi/hotspot LAN."
                 }
-                val guidance = if (VlcDiscovery.isLocalAddress(cleanHost)) {
-                    " That is this phone's own address, not the computer running VLC. " +
-                        "Enter the computer's Wi-Fi/hotspot IP, or tap Auto-detect in Connection settings."
-                } else {
-                    " Enable VLC Web interface, allow port $effectivePort in the firewall, " +
-                        "and make sure phone and VLC are on the same Wi-Fi/hotspot."
+                val message = e.message.orEmpty()
+                val noRoute = message.contains("unreachable", ignoreCase = true) ||
+                    message.contains("no route", ignoreCase = true)
+                val outsideSubnet =
+                    VlcDiscovery.isHostInLocalSubnet(cleanHost) == false
+                val guidance = when {
+                    VlcDiscovery.isLocalAddress(cleanHost) ->
+                        " That is this phone's own address, not the computer running VLC. " +
+                            "Enter the computer's Wi-Fi/hotspot IP, or tap Auto-detect in Connection settings."
+                    noRoute -> buildString {
+                        append(" The phone reports no route to that address.")
+                        if (outsideSubnet) {
+                            append(" The computer's IP is outside this phone's subnet.")
+                        }
+                        append(" Turn off mobile data and any VPN on the phone, then put the phone " +
+                            "and computer on the same Wi-Fi/hotspot (using a hotspot is the most reliable).")
+                    }
+                    outsideSubnet ->
+                        " The computer's IP is outside this phone's subnet. Use the computer's " +
+                            "Wi-Fi/hotspot IP, or put both devices on the same hotspot."
+                    else ->
+                        " Enable VLC Web interface, allow port $effectivePort in the firewall, " +
+                            "and make sure phone and VLC are on the same Wi-Fi/hotspot."
                 }
                 postResult(
                     callback,
