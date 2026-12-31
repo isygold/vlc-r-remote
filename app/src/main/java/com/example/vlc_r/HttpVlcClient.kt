@@ -11,6 +11,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -26,8 +27,9 @@ class HttpVlcClient(
     context: Context? = null
 ) {
 
+    private val appContext: Context? = context?.applicationContext
     private val client: OkHttpClient = OkHttpClient.Builder().apply {
-        val factory = VlcDiscovery.lanSocketFactory(context?.applicationContext)
+        val factory = VlcDiscovery.lanSocketFactory(appContext)
         if (factory != null) {
             socketFactory(factory)
         }
@@ -76,19 +78,26 @@ class HttpVlcClient(
 
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                val local = VlcDiscovery.localAddressSummary()
+                val local = VlcDiscovery.localAddressSummary(appContext)
                 val ipInfo = if (local != null) {
                     " This phone: $local."
                 } else {
                     " Phone is not on a Wi-Fi/hotspot LAN."
                 }
-                val message = e.message.orEmpty()
-                val noRoute = message.contains("unreachable", ignoreCase = true) ||
-                    message.contains("no route", ignoreCase = true)
+                val causes = generateSequence<Throwable>(e) { it.cause }.take(8).toList()
+                val causeText = causes
+                    .mapNotNull { it.message }
+                    .joinToString(" | ")
+                val noRoute = causeText.contains("unreachable", ignoreCase = true) ||
+                    causeText.contains("no route", ignoreCase = true)
+                val timedOut = causes.any { it is SocketTimeoutException } ||
+                    causeText.contains("timed out", ignoreCase = true) ||
+                    causeText.contains("timeout", ignoreCase = true)
+                val refused = causeText.contains("refused", ignoreCase = true)
                 val outsideSubnet =
-                    VlcDiscovery.isHostInLocalSubnet(cleanHost) == false
+                    VlcDiscovery.isHostInLocalSubnet(cleanHost, appContext) == false
                 val guidance = when {
-                    VlcDiscovery.isLocalAddress(cleanHost) ->
+                    VlcDiscovery.isLocalAddress(cleanHost, appContext) ->
                         " That is this phone's own address, not the computer running VLC. " +
                             "Enter the computer's Wi-Fi/hotspot IP, or tap Auto-detect in Connection settings."
                     noRoute -> buildString {
@@ -99,6 +108,14 @@ class HttpVlcClient(
                         append(" Turn off mobile data and any VPN on the phone, then put the phone " +
                             "and computer on the same Wi-Fi/hotspot (using a hotspot is the most reliable).")
                     }
+                    timedOut ->
+                        " The connection timed out — the computer did not answer on port " +
+                            "$effectivePort. Allow VLC/port $effectivePort in Windows Firewall " +
+                            "on all profiles, disable any third-party firewall/VPN, and check that " +
+                            "the Wi-Fi router does not isolate clients."
+                    refused ->
+                        " The computer refused the connection on port $effectivePort. " +
+                            "Make sure VLC's Web interface is enabled and listening on that port."
                     outsideSubnet ->
                         " The computer's IP is outside this phone's subnet. Use the computer's " +
                             "Wi-Fi/hotspot IP, or put both devices on the same hotspot."

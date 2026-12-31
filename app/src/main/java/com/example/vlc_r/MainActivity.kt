@@ -79,7 +79,7 @@ class MainActivity : AppCompatActivity(), BluetoothController.ConnectListener {
         VlcDiscovery.probeHost(applicationContext, host, port, password) { status ->
             if (isFinishing || isDestroyed) return@probeHost
             if (status != VlcHostStatus.UNREACHABLE) return@probeHost
-            if (VlcDiscovery.isLocalAddress(host)) {
+            if (VlcDiscovery.isLocalAddress(host, applicationContext)) {
                 // The saved host is this phone's own address and nothing is listening
                 // there. Forget it and reopen auto-detection for the computer's VLC.
                 prefs.edit().remove(Constants.KEY_WIFI_HOST).apply()

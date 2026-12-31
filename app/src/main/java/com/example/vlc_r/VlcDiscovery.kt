@@ -116,7 +116,7 @@ object VlcDiscovery {
     }
 
     /** True when the host refers to this phone itself (including localhost). */
-    fun isLocalAddress(host: String): Boolean {
+    fun isLocalAddress(host: String, context: Context? = null): Boolean {
         var h = host.trim()
             .removePrefix("http://")
             .removePrefix("https://")
@@ -138,7 +138,7 @@ object VlcDiscovery {
         if (h.equals("localhost", ignoreCase = true) || h == "127.0.0.1" || h == "::1") {
             return true
         }
-        val snap = snapshot(null)
+        val snap = snapshot(context?.applicationContext)
         for (v in snap.ipv4Hosts) {
             if (v == h) return true
         }
@@ -155,9 +155,9 @@ object VlcDiscovery {
      * True/false when [host] is an IPv4 address and this phone has at least one
      * LAN IPv4 subnet; null when it cannot be determined (IPv6/hostname).
      */
-    fun isHostInLocalSubnet(host: String): Boolean? {
+    fun isHostInLocalSubnet(host: String, context: Context? = null): Boolean? {
         val target = parseIpv4Int(host.trim().substringBefore('%')) ?: return null
-        val snap = snapshot(null)
+        val snap = snapshot(context?.applicationContext)
         if (snap.ipv4Subnets.isEmpty()) return null
         for (subnet in snap.ipv4Subnets) {
             val local = parseIpv4Int(subnet.ip) ?: continue
@@ -170,8 +170,8 @@ object VlcDiscovery {
     }
 
     /** Used in error messages: this phone's LAN IPv4/prefix, gateway and IPv6 addresses. */
-    fun localAddressSummary(): String? {
-        val snap = snapshot(null)
+    fun localAddressSummary(context: Context? = null): String? {
+        val snap = snapshot(context?.applicationContext)
         val parts = ArrayList<String>()
         if (snap.ipv4Hosts.isNotEmpty()) {
             val prefixes = snap.ipv4Subnets.associate { it.ip to it.prefixLength }
